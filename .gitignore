@@ -1,10 +1,30 @@
-/build
-AssemblyInfo.cs
-src/*/obj
-src/*/bin
+## https://github.com/github/gitignore
+
+
+.vs/
+.idea/
+.bdn/
+BenchmarkDotNet.Artifacts/
+artifacts/
+build/
+bin/
+obj/
+packages/
+[Tt]est[Rr]esults/
+log/
+/data/
+
 *.suo
 *.user
-_ReSharper*
-*.ReSharper
+*.rsuser
+*.userosscache
+*.sln.docstates
+*_wpftmp.csproj
+*.log
+*.binlog
 *.cache
-* Thumbs.db
+*.dbmdl
+*.dbconfig
+Thumbs.db
+[Dd]esktop.ini
+.DS_Store
