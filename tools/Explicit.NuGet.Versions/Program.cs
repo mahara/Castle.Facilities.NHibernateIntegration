@@ -26,9 +26,9 @@ namespace Explicit.NuGet.Versions
 {
     class Program
     {
-        class NuspecContentEntry
+        record NuspecContentEntry
         {
-            public string EntryName { get; set; } = string.Empty;
+            public string EntryName { get; init; } = string.Empty;
 
             public string Contents { get; set; } = string.Empty;
         }
@@ -82,25 +82,23 @@ namespace Explicit.NuGet.Versions
 
             foreach (var packageFilePath in packageDiscoveryDirectory.GetFiles("*.nupkg", SearchOption.AllDirectories))
             {
-                using (var zipFile = ZipFile.Read(packageFilePath.FullName))
+                using var zipFile = ZipFile.Read(packageFilePath.FullName);
+
+                foreach (var zipEntry in zipFile.Entries)
                 {
-                    foreach (var zipEntry in zipFile.Entries)
+                    if (zipEntry.FileName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase))
                     {
-                        if (zipEntry.FileName.ToLowerInvariant().EndsWith(".nuspec"))
+                        using var zipEntryReader = new StreamReader(zipEntry.OpenReader(), Utf8Encoding);
+
+                        var nuspecXml = zipEntryReader.ReadToEnd();
+
+                        packageNuspecDictionary[packageFilePath.FullName] = new NuspecContentEntry
                         {
-                            using (var zipEntryReader = new StreamReader(zipEntry.OpenReader(), Utf8Encoding))
-                            {
-                                var nuspecXml = zipEntryReader.ReadToEnd();
+                            EntryName = zipEntry.FileName,
+                            Contents = nuspecXml,
+                        };
 
-                                packageNuspecDictionary[packageFilePath.FullName] = new NuspecContentEntry
-                                {
-                                    EntryName = zipEntry.FileName,
-                                    Contents = nuspecXml,
-                                };
-
-                                break;
-                            }
-                        }
+                        break;
                     }
                 }
             }
@@ -135,15 +133,17 @@ namespace Explicit.NuGet.Versions
         {
             WalkDocumentNodes(nuspecXmlDocument.ChildNodes, node =>
             {
-                if (node.Name.ToLowerInvariant() == "dependency" &&
-                    !string.IsNullOrEmpty(node.Attributes["id"].Value) &&
-                    node.Attributes["id"].Value.StartsWith(packageIdPrefixFilter, StringComparison.InvariantCultureIgnoreCase))
+                if (node is XmlElement element &&
+                    string.Equals(element.Name, "dependency", StringComparison.OrdinalIgnoreCase) &&
+                    element.GetAttribute("id").StartsWith(packageIdPrefixFilter, StringComparison.OrdinalIgnoreCase))
                 {
-                    var version = node.Attributes["version"].Value;
-                    if (!node.Attributes["version"].Value.StartsWith("[") &&
-                        !node.Attributes["version"].Value.EndsWith("]"))
+                    var version = element.GetAttribute("version");
+                    if (!string.IsNullOrEmpty(version) &&
+                        !version.Contains('*', StringComparison.Ordinal) &&
+                        !version.StartsWith('[') && !version.StartsWith('(') &&
+                        !version.EndsWith(']') && !version.EndsWith(')'))
                     {
-                        node.Attributes["version"].Value = $"[{version}]";
+                        element.SetAttribute("version", $"[{version}]");
                     }
                 }
             });
@@ -155,7 +155,10 @@ namespace Explicit.NuGet.Versions
             {
                 callback(node);
 
-                WalkDocumentNodes(node.ChildNodes, callback);
+                if (node.HasChildNodes)
+                {
+                    WalkDocumentNodes(node.ChildNodes, callback);
+                }
             }
         }
 
@@ -163,11 +166,10 @@ namespace Explicit.NuGet.Versions
         {
             foreach (var packageFile in packageMetaData)
             {
-                using (var zipFile = ZipFile.Read(packageFile.Key))
-                {
-                    zipFile.UpdateEntry(packageFile.Value.EntryName, Utf8Encoding.GetBytes(packageFile.Value.Contents));
-                    zipFile.Save();
-                }
+                using var zipFile = ZipFile.Read(packageFile.Key);
+
+                zipFile.UpdateEntry(packageFile.Value.EntryName, Utf8Encoding.GetBytes(packageFile.Value.Contents));
+                zipFile.Save();
             }
         }
     }
