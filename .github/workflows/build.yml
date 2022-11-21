@@ -15,22 +15,24 @@ env:
 
 jobs:
 
-  Build_Test:
-    name: 'Build and Test'
+  Build_Test_Package:
+    name: 'Build, Test, and Package'
 
     strategy:
       matrix:
         os: [windows-latest, ubuntu-latest]
-        project:
-          - 'Castle.Facilities.NHibernateIntegration.sln'
         configuration: [Release]
-        framework: [net6.0, net48]
+        framework: [net7.0, net6.0, net48]
         exclude:
           - os: ubuntu-latest
             framework: net48
       fail-fast: false
 
     runs-on: ${{ matrix.os }}
+
+    env:
+      TestResults_ArtifactName: 'TestResults_${{ matrix.os }}_${{ matrix.configuration }}_${{ matrix.framework }}'
+      Packages_ArtifactName: 'Packages_${{ matrix.os }}_${{ matrix.configuration }}_${{ matrix.framework }}'
 
     steps:
 
@@ -63,46 +65,50 @@ jobs:
       - name: 'Setup .NET SDK'
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 6.0.x
+          dotnet-version: 7.0.x
 
-        # https://www.jamescroft.co.uk/setting-github-actions-environment-variables-in-powershell/
-        # https://github.com/orgs/community/discussions/25713
-      - name: 'Setup Environment Variables'
+      - name: 'Validate Build Infrastructure'
         shell: pwsh
         run: |
-          $WorkingDirectory = "$env:GITHUB_WORKSPACE"
-          $ProjectName = [System.IO.Path]::GetFileNameWithoutExtension("${{ matrix.project }}")
-          $TestResults_ArtifactName = "TestResults_${ProjectName}_${{ matrix.os }}_${{ matrix.configuration }}_${{ matrix.framework }}"
-          $TestResults_Trx_FileName = "${ProjectName}_${{ matrix.os }}_${{ matrix.configuration }}_${{ matrix.framework }}_TestResults.trx"
-          $TestResults_NUnit_FileName = "${ProjectName}_${{ matrix.os }}_${{ matrix.configuration }}_${{ matrix.framework }}_TestResults-NUnit.xml"
-          $TestResults_MarkDown_FileName = "${ProjectName}_${{ matrix.os }}_${{ matrix.configuration }}_${{ matrix.framework }}_TestResults.md"
+          & "$env:GITHUB_WORKSPACE/buildscripts/ValidateBuildInfrastructure.ps1" `
+            -WorkspaceFolderPath "$env:GITHUB_WORKSPACE" `
+            -BuildConfigurationFolderName 'buildscripts'
 
-          Write-Host "Project Name: $ProjectName"
-          Write-Host "Test Results Artifact Name: $TestResults_ArtifactName"
-          Write-Host "Working Directory: $WorkingDirectory"
-
-          Write-Output "ProjectName=$ProjectName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Output "TestResults_ArtifactName=$TestResults_ArtifactName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Output "TestResults_Trx_FileName=$TestResults_Trx_FileName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Output "TestResults_NUnit_FileName=$TestResults_NUnit_FileName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Write-Output "TestResults_MarkDown_FileName=$TestResults_MarkDown_FileName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          # Set the Azure DevOps default working directory env variable, so our tests only need to deal with a single env variable
-          Write-Output "SYSTEM_DEFAULTWORKINGDIRECTORY=$WorkingDirectory" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          # Title for LiquidTestReports.Markdown
-          Write-Output "Title=Test Run for $ProjectName - ${{ matrix.os }} - ${{ matrix.configuration }} - ${{ matrix.framework }}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-      - name: 'Build'
+      - name: 'Prepare NuGet Local Package Sources'
+        shell: pwsh
         run: |
-          dotnet build ${{ matrix.project }} --configuration ${{ matrix.configuration }} --framework ${{ matrix.framework }} --property:GeneratePackageOnBuild=false
+          & "$env:GITHUB_WORKSPACE/buildscripts/PrepareNuGetLocalPackageSources.ps1" `
+            -NuGetConfigFilePath "$env:GITHUB_WORKSPACE/nuget.config" `
+            -LocalPackageSourceKeyPrefix 'Local Package Artifacts'
 
-      - name: 'Test'
+      - name: 'Build, Test, and Package (PowerShell)'
+        env:
+          FILESYSTEM_IS_NTFS: ${{ steps.check_fs.outputs.is_ntfs || 'false' }}
+        shell: pwsh
         run: |
-          dotnet test ${{ matrix.project }} --configuration ${{ matrix.configuration }} --framework ${{ matrix.framework }} --no-build --blame-hang --blame-hang-dump-type mini --blame-hang-timeout 10minutes --results-directory:"${{ github.workspace }}/${{ env.TestResults_ArtifactName }}/${{ env.ProjectName }}" --logger:"console;verbosity=detailed" --logger:"trx;LogFileName=${{ env.TestResults_Trx_FileName }}" --logger "nunit;LogFileName=${{ env.TestResults_NUnit_FileName }};format=nunit3" --logger:"liquid.md;LogFileName=${{ env.TestResults_MarkDown_FileName }};Title=${{ env.Title }};"
+          & "$env:GITHUB_WORKSPACE/BuildPackages.ps1" --configuration "${{ matrix.configuration }}" --framework "${{ matrix.framework }}"
+          exit $LASTEXITCODE
+
+      # - name: 'Build, Test, and Package (Command Prompt)'
+      #   env:
+      #     FILESYSTEM_IS_NTFS: ${{ steps.check_fs.outputs.is_ntfs || 'false' }}
+      #   shell: cmd
+      #   run: |
+      #     CALL "%GITHUB_WORKSPACE%/BuildPackages.cmd" --configuration "${{ matrix.configuration }}" --framework "${{ matrix.framework }}"
+      #     IF ERRORLEVEL 1 EXIT /B %ERRORLEVEL%
 
       - name: 'Upload Test Results Artifacts'
         uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
           name: ${{ env.TestResults_ArtifactName }}
-          path: ${{ github.workspace }}/${{ env.TestResults_ArtifactName }}
+          path: ${{ github.workspace }}/artifacts/testresults/${{ matrix.configuration }}
+          if-no-files-found: warn
+
+      - name: 'Upload Package Artifacts'
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: ${{ env.Packages_ArtifactName }}
+          path: ${{ github.workspace }}/artifacts/packages/${{ matrix.configuration }}
           if-no-files-found: warn
