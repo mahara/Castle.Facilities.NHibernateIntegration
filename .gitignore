@@ -6,7 +6,6 @@
 .bdn/
 BenchmarkDotNet.Artifacts/
 artifacts/
-build/
 bin/
 obj/
 packages/
