@@ -33,8 +33,10 @@
     <PackageReference Remove="System.Configuration.ConfigurationManager" />
     <PackageReference Include="System.Configuration.ConfigurationManager" VersionOverride="9.0.4" />
     <PackageReference Include="System.Runtime.Serialization.Formatters" />
-    <PackageReference Remove="System.Text.Json" />
-    <PackageReference Include="System.Text.Json" VersionOverride="9.0.5" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))">
+    <PackageReference Remove="System.Configuration.ConfigurationManager" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" VersionOverride="10.0.0" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net48'))">
     <PackageReference Update="System.Diagnostics.DiagnosticSource" VersionOverride="8.0.1" />
