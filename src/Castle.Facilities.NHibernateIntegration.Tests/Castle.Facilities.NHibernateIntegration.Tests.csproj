@@ -17,7 +17,7 @@
     <PackageReference Include="Castle.LoggingFacility" />
     <PackageReference Include="coverlet.collector" PrivateAssets="All" />
     <PackageReference Include="LiquidTestReports.Markdown" />
-    <PackageReference Include="Microsoft.Data.SqlClient" VersionOverride="6.1.8" />
+    <PackageReference Include="Microsoft.Data.SqlClient" VersionOverride="7.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Moq" />
     <PackageReference Include="NUnit" />
@@ -36,8 +36,8 @@
     <PackageReference Update="System.Configuration.ConfigurationManager" VersionOverride="10.0.0" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net48'))">
-    <PackageReference Update="System.Diagnostics.DiagnosticSource" VersionOverride="8.0.1" />
-    <PackageReference Include="System.Text.Json" VersionOverride="8.0.6" />
+    <PackageReference Update="System.Diagnostics.DiagnosticSource" VersionOverride="10.0.3" />
+    <PackageReference Include="System.Text.Json" VersionOverride="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
