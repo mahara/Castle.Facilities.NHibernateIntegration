@@ -17,7 +17,7 @@
     <PackageReference Include="Castle.LoggingFacility" />
     <PackageReference Include="coverlet.collector" PrivateAssets="All" />
     <PackageReference Include="LiquidTestReports.Markdown" />
-    <PackageReference Include="Microsoft.Data.SqlClient" VersionOverride="7.0.4" />
+    <PackageReference Include="Microsoft.Data.SqlClient" VersionOverride="7.1.2" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Moq" />
     <PackageReference Include="NUnit" />
@@ -25,18 +25,14 @@
     <PackageReference Include="NUnit3TestAdapter" />
     <PackageReference Include="NunitXml.TestLogger" />
   </ItemGroup>
-  <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
-    <PackageReference Remove="System.Configuration.ConfigurationManager" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" VersionOverride="8.0.1" />
-  </ItemGroup>
-  <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net9.0'))">
-    <PackageReference Remove="System.Configuration.ConfigurationManager" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" VersionOverride="9.0.21" />
-    <PackageReference Include="System.Runtime.Serialization.Formatters" />
-  </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))">
     <PackageReference Remove="System.Configuration.ConfigurationManager" />
     <PackageReference Include="System.Configuration.ConfigurationManager" VersionOverride="10.0.0" />
+    <PackageReference Include="System.Runtime.Serialization.Formatters" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
+    <PackageReference Remove="System.Configuration.ConfigurationManager" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" VersionOverride="11.0.0" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net48'))">
     <PackageReference Update="System.Diagnostics.DiagnosticSource" VersionOverride="10.0.3" />
